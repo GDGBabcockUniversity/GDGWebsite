@@ -108,7 +108,7 @@ export default function TeamMemberCard({
               alt={name}
               width={400}
               height={500}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover object-top"
             />
 
             {/* Social Media Overlay Buttons */}

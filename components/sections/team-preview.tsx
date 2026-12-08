@@ -59,7 +59,7 @@ export default async function TeamPreview() {
                     alt={member.name}
                     fill
                     sizes="(min-width: 1024px) 220px, 220px"
-                    className="object-cover"
+                    className="object-cover object-top"
                   />
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent p-3 pt-12">
                     <p className="truncate text-sm font-bold text-white">

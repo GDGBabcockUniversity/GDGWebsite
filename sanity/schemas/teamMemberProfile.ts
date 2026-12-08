@@ -60,9 +60,7 @@ export default defineType({
       name: "photo",
       title: "Photo",
       type: "image",
-      description:
-        "Cards render a square. The hotspot decides what stays in frame.",
-      options: { hotspot: true },
+      description: "Cards crop from the top of the original photo.",
       fields: [{ name: "alt", type: "string", title: "Alternative Text" }],
       validation: (Rule) => Rule.required(),
     }),
