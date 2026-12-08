@@ -6,7 +6,7 @@
  * page changing how it groups or renders anyone.
  */
 
-import { sized, type Hotspot } from "@/lib/sanity-image";
+import { sized } from "@/lib/sanity-image";
 
 /**
  * The shape the team page renders. Kept as-is from when the roster came from
@@ -36,7 +36,7 @@ const PROJECT_ID = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID;
 const DATASET = process.env.NEXT_PUBLIC_SANITY_DATASET || "production";
 const API_VERSION = "2024-01-01";
 
-/** Edge length of a roster photo. Cards render a square. */
+/** Maximum width for an uncropped roster photo. */
 const PHOTO_SIZE = 640;
 
 interface CmsMember {
@@ -47,7 +47,6 @@ interface CmsMember {
   subteam?: string | null;
   isLead?: boolean;
   photoUrl?: string | null;
-  photoHotspot?: Hotspot | null;
   wordsToLiveBy?: string | null;
   teamYear?: string;
   displayOrder?: number;
@@ -69,8 +68,7 @@ const QUERY = `*[_type == "teamMemberProfile" && isPublic == true]
   | order(section asc, displayOrder asc, name asc){
     _id, name, role, section, subteam, isLead, wordsToLiveBy,
     teamYear, displayOrder, layoutRow, platformUserId, links, music,
-    "photoUrl": photo.asset->url,
-    "photoHotspot": photo.hotspot{x, y}
+    "photoUrl": photo.asset->url
   }`;
 
 function toRosterMember(m: CmsMember): RosterMember {
@@ -81,12 +79,7 @@ function toRosterMember(m: CmsMember): RosterMember {
     section: m.section ?? "core",
     subteam: m.subteam ?? null,
     is_lead: !!m.isLead,
-    image_url:
-      sized(m.photoUrl ?? undefined, {
-        w: PHOTO_SIZE,
-        h: PHOTO_SIZE,
-        hotspot: m.photoHotspot,
-      }) ?? null,
+    image_url: sized(m.photoUrl ?? undefined, { w: PHOTO_SIZE }) ?? null,
     words_to_live_by: m.wordsToLiveBy ?? null,
     twitter_url: m.links?.twitter ?? null,
     linkedin_url: m.links?.linkedin ?? null,
