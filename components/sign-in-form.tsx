@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Mail, Eye, EyeOff } from "lucide-react";
 import Image from "next/image";
+import { GDG_COMMUNITY_DEV_URL } from "@/lib/tracks";
 
 interface SignInFormProps {
   title?: string;
@@ -116,6 +117,21 @@ export default function SignInForm({
               : "Join the GDG Babcock platform")}
         </p>
       </div>
+
+      {mode === "signup" && (
+        <p className="mb-6 rounded-xl border border-gdg-blue/30 bg-gdg-blue/10 px-4 py-3 text-sm leading-relaxed text-gdg-cream">
+          Before creating your account on this website, please register on
+          Bevy first.{" "}
+          <a
+            href={GDG_COMMUNITY_DEV_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-gdg-blue underline underline-offset-2"
+          >
+            Register on Bevy
+          </a>
+        </p>
+      )}
 
       {/* Google Sign-In */}
       <Button
