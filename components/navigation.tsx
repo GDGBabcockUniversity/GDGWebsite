@@ -12,21 +12,12 @@ import { useMemberCta } from "@/components/use-member-cta";
 import { LiquidGlass } from "@/components/liquid-glass";
 import { cn } from "@/lib/utils";
 
-const SHOWCASE_BANNER_DISMISSED_KEY = "gdg-showcase-banner-dismissed";
-
 export default function Navigation() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [showShowcaseBanner, setShowShowcaseBanner] = useState(true);
   const { user, isAuthenticated, loading, logout } = useAuth();
   const { becomeMember, isLoginOpen, setIsLoginOpen } = useMemberCta();
-
-  useEffect(() => {
-    if (window.localStorage.getItem(SHOWCASE_BANNER_DISMISSED_KEY) === "true") {
-      setShowShowcaseBanner(false);
-    }
-  }, []);
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 20);
@@ -34,39 +25,10 @@ export default function Navigation() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const dismissShowcaseBanner = () => {
-    window.localStorage.setItem(SHOWCASE_BANNER_DISMISSED_KEY, "true");
-    setShowShowcaseBanner(false);
-  };
-
   return (
     <>
-      {showShowcaseBanner && (
-        <header className="fixed inset-x-0 top-0 z-[60] flex h-11 items-center justify-center bg-gdg-blue px-12 text-center text-sm font-semibold text-white">
-          <a
-            href="https://youtu.be/zYHK_Wx5biU"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline underline-offset-4 hover:text-white/80"
-          >
-            Watch the Showcase demo video
-          </a>
-          <button
-            type="button"
-            onClick={dismissShowcaseBanner}
-            aria-label="Dismiss Showcase demo video announcement"
-            className="absolute right-3 rounded-full p-2 transition-colors hover:bg-white/15 sm:right-6"
-          >
-            <X className="h-4 w-4" aria-hidden />
-          </button>
-        </header>
-      )}
-
       <nav
-        className={cn(
-          "fixed left-0 right-0 z-50 px-3 pt-3 transition-[top] duration-300 sm:px-6 sm:pt-4",
-          showShowcaseBanner ? "top-11" : "top-0"
-        )}
+        className="fixed left-0 right-0 top-0 z-50 px-3 pt-3 sm:px-6 sm:pt-4"
       >
         <div
           className={cn(

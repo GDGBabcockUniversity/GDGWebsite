@@ -40,6 +40,15 @@ export const STATUS_LABEL: Record<ProductStatus, string> = {
 
 export const PRODUCTS: Product[] = [
   {
+    name: "Showcase",
+    tagline: "Project showcase platform",
+    description:
+      "A home for projects built by GDG Babcock members and the stories behind them.",
+    status: "live",
+    color: "blue",
+    href: "https://showcase.gdgbabcock.com",
+  },
+  {
     name: "RADAR",
     tagline: "Publication & signal platform",
     description:
