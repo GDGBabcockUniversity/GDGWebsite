@@ -35,6 +35,7 @@ export interface RosterMember {
 const PROJECT_ID = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID;
 const DATASET = process.env.NEXT_PUBLIC_SANITY_DATASET || "production";
 const API_VERSION = "2024-01-01";
+const REVALIDATE_SECONDS = 60;
 
 /** Maximum width for an uncropped roster photo. */
 const PHOTO_SIZE = 640;
@@ -103,7 +104,9 @@ export async function fetchTeamRoster(): Promise<RosterMember[]> {
     `https://${PROJECT_ID}.apicdn.sanity.io/v${API_VERSION}/data/query/${DATASET}` +
     `?query=${encodeURIComponent(QUERY)}`;
   try {
-    const res = await fetch(endpoint, { next: { revalidate: 3600 } });
+    const res = await fetch(endpoint, {
+      next: { revalidate: REVALIDATE_SECONDS },
+    });
     if (!res.ok) return [];
     const data = (await res.json()) as { result?: CmsMember[] };
     return (data.result ?? []).map(toRosterMember);
@@ -132,7 +135,9 @@ export async function fetchTeamMembershipFor(
     `https://${PROJECT_ID}.apicdn.sanity.io/v${API_VERSION}/data/query/${DATASET}` +
     `?query=${encodeURIComponent(query)}`;
   try {
-    const res = await fetch(endpoint, { next: { revalidate: 3600 } });
+    const res = await fetch(endpoint, {
+      next: { revalidate: REVALIDATE_SECONDS },
+    });
     if (!res.ok) return null;
     const data = (await res.json()) as {
       result?: { role: string; section: string; subteam: string | null } | null;
