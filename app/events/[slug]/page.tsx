@@ -5,7 +5,7 @@ import { RegisterButton } from "@/components/events/register-button";
 import { SITE_URL, SITE_NAME } from "@/lib/content/site";
 
 interface EventPageProps {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 function formatDateTime(iso: string) {
@@ -22,7 +22,8 @@ function formatDateTime(iso: string) {
 export async function generateMetadata({
   params,
 }: EventPageProps): Promise<Metadata> {
-  const event = await fetchEventBySlug(params.slug);
+  const { slug } = await params;
+  const event = await fetchEventBySlug(slug);
   if (!event) {
     return { title: "Event not found" };
   }
@@ -37,13 +38,13 @@ export async function generateMetadata({
   return {
     title: event.title,
     description,
-    alternates: { canonical: `/events/${params.slug}` },
+    alternates: { canonical: `/events/${slug}` },
     openGraph: {
       title: fullTitle,
       description,
       type: "article",
       siteName: SITE_NAME,
-      url: `${SITE_URL}/events/${params.slug}`,
+      url: `${SITE_URL}/events/${slug}`,
       ...(event.cover_image_url ? { images: [event.cover_image_url] } : {}),
     },
     twitter: {
@@ -56,7 +57,8 @@ export async function generateMetadata({
 }
 
 export default async function EventPage({ params }: EventPageProps) {
-  const event = await fetchEventBySlug(params.slug);
+  const { slug } = await params;
+  const event = await fetchEventBySlug(slug);
   if (!event) {
     notFound();
   }
@@ -121,7 +123,12 @@ export default async function EventPage({ params }: EventPageProps) {
         )}
 
         <div className="mt-10">
-          <RegisterButton eventId={event.id} capacityFull={capacityFull} />
+          <RegisterButton
+            eventId={event.id}
+            capacityFull={capacityFull}
+            startsAt={event.starts_at}
+            published={event.status === "published"}
+          />
         </div>
       </div>
     </main>

@@ -1,99 +1,181 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "@/components/auth-provider";
-import { useMemberCta } from "@/components/use-member-cta";
 import LoginModal from "@/components/login-modal";
 import {
   cancelRegistration,
   fetchMyRegistration,
   registerForEvent,
+  type EventRegistration,
 } from "@/lib/events-service";
 import { Button } from "@/components/ui/button";
 
 interface RegisterButtonProps {
   eventId: string;
   capacityFull: boolean;
+  startsAt: string;
+  published: boolean;
 }
 
-export function RegisterButton({ eventId, capacityFull }: RegisterButtonProps) {
-  const { isAuthenticated, loading: authLoading } = useAuth();
-  const { isLoginOpen, setIsLoginOpen } = useMemberCta();
-  const [registered, setRegistered] = useState<boolean | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-
+export function RegisterButton(props: RegisterButtonProps) {
+  const { isAuthenticated, loading, user } = useAuth();
+  const [loginOpen, setLoginOpen] = useState(false);
   useEffect(() => {
-    if (!isAuthenticated) {
-      setRegistered(null);
-      return;
-    }
-    let cancelled = false;
-    fetchMyRegistration(eventId).then((registration) => {
-      if (!cancelled) setRegistered(!!registration);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [eventId, isAuthenticated]);
+    if (isAuthenticated) setLoginOpen(false);
+  }, [isAuthenticated]);
 
-  if (authLoading) {
-    return (
-      <Button disabled size="lg">
-        Loading…
-      </Button>
-    );
+  const closed = !props.published || Date.now() >= Date.parse(props.startsAt);
+
+  if (isAuthenticated && user) {
+    return <EventTicket key={`${props.eventId}:${user.id}`} {...props} />;
   }
-
-  if (!isAuthenticated) {
-    return (
-      <>
-        <Button size="lg" onClick={() => setIsLoginOpen(true)}>
-          Sign in to register
-        </Button>
-        <LoginModal isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)} />
-      </>
-    );
-  }
-
-  const handleRegister = async () => {
-    setBusy(true);
-    setMessage(null);
-    try {
-      await registerForEvent(eventId);
-      setRegistered(true);
-    } catch (err: any) {
-      setMessage(err?.message || "Failed to register");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleCancel = async () => {
-    setBusy(true);
-    setMessage(null);
-    try {
-      await cancelRegistration(eventId);
-      setRegistered(false);
-    } catch (err: any) {
-      setMessage(err?.message || "Failed to cancel registration");
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
-    <div>
-      {registered ? (
-        <Button size="lg" variant="outline" disabled={busy} onClick={handleCancel}>
-          {busy ? "Cancelling…" : "Cancel registration"}
-        </Button>
+    <>
+      {loading && !loginOpen ? (
+        <p role="status">Loading registration…</p>
       ) : (
-        <Button size="lg" disabled={busy || capacityFull} onClick={handleRegister}>
-          {busy ? "Registering…" : capacityFull ? "Event is full" : "Register"}
-        </Button>
+        <>
+          {closed && <p className="mb-3 text-white/70">Registration is closed.</p>}
+          {!closed && props.capacityFull && <p className="mb-3 text-white/70">Event is sold out.</p>}
+          <Button size="lg" onClick={() => setLoginOpen(true)}>
+            {closed ? "Sign in to view your ticket" : "Sign in to get a free ticket"}
+          </Button>
+        </>
       )}
-      {message && <p className="mt-2 text-sm text-red-400">{message}</p>}
+      <LoginModal isOpen={loginOpen} onClose={() => setLoginOpen(false)} stayOnPage />
+    </>
+  );
+}
+
+function EventTicket({ eventId, capacityFull, startsAt, published }: RegisterButtonProps) {
+  const [registration, setRegistration] = useState<EventRegistration | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [soldOut, setSoldOut] = useState(capacityFull);
+  const [message, setMessage] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const closed = !published || Date.now() >= Date.parse(startsAt);
+
+  useEffect(() => {
+    setRegistration(null);
+    setMessage(null);
+    setCopied(false);
+    setLoadFailed(false);
+    setLoading(true);
+
+    let active = true;
+    fetchMyRegistration(eventId)
+      .then((current) => {
+        if (active) setRegistration(current);
+      })
+      .catch(() => {
+        if (active) setLoadFailed(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [eventId, attempt]);
+
+  async function updateRegistration(action: "register" | "cancel") {
+    setBusy(true);
+    setMessage(null);
+    setCopied(false);
+    try {
+      if (action === "cancel") {
+        await cancelRegistration(eventId);
+        setRegistration(null);
+        setSoldOut(false);
+      } else {
+        const current = await registerForEvent(eventId);
+        // Older service deployments return only the registration ID.
+        setRegistration(current.status ? current : await fetchMyRegistration(eventId));
+        setSoldOut(false);
+      }
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : "Could not update your registration";
+      if (detail === "Event is full") setSoldOut(true);
+      setMessage(detail);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyCode(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+    } catch {
+      setMessage("Select the ticket code to copy it.");
+    }
+  }
+
+  if (loading) {
+    return <p role="status">Loading registration…</p>;
+  }
+
+  if (loadFailed) {
+    return (
+      <div>
+        <p role="alert">Your registration could not be loaded.</p>
+        <Button variant="outline" onClick={() => setAttempt((current) => current + 1)}>Try again</Button>
+      </div>
+    );
+  }
+
+  const ticketCode = registration?.ticket_code;
+  return (
+    <div>
+      {registration ? (
+        <>
+          {registration.checked_in_at ? (
+            <p role="status" className="font-semibold text-green-400">Checked in</p>
+          ) : registration.status === "waitlisted" ? (
+            <p role="status">You’re on the waitlist.</p>
+          ) : ticketCode ? (
+            <div className="mb-5 rounded-3xl border border-white/15 p-5 sm:p-6">
+              <h2 className="text-xl font-semibold text-gdg-cream">Your ticket</h2>
+              <p className="mt-2 text-sm text-white/70">Show this QR code at check-in.</p>
+              <QRCodeSVG
+                className="my-4 h-auto max-w-full rounded-md"
+                value={ticketCode}
+                size={192}
+                marginSize={4}
+                title="Ticket QR code"
+              />
+              <code className="block select-all break-all text-sm">{ticketCode}</code>
+              <Button className="mt-3" variant="outline" onClick={() => copyCode(ticketCode)}>
+                Copy ticket code
+              </Button>
+              {copied && <p role="status" className="mt-2 text-sm">Ticket code copied.</p>}
+            </div>
+          ) : (
+            <p role="status" className="mb-3">You’re registered. Your ticket is currently unavailable.</p>
+          )}
+          {!registration.checked_in_at && (
+            <Button variant="outline" disabled={busy} onClick={() => updateRegistration("cancel")}>
+              {busy ? "Cancelling…" : "Cancel registration"}
+            </Button>
+          )}
+        </>
+      ) : closed ? (
+        <p role="status">Registration is closed.</p>
+      ) : (
+        <>
+          {soldOut && <p role="status" className="mb-3 text-white/70">Event is sold out.</p>}
+          <Button size="lg" disabled={busy} onClick={() => updateRegistration("register")}>
+            {busy ? "Requesting ticket…" : soldOut ? "Check for an available ticket" : "Get free ticket"}
+          </Button>
+        </>
+      )}
+      {message && <p role="alert" className="mt-2 text-sm text-red-400">{message}</p>}
     </div>
   );
 }

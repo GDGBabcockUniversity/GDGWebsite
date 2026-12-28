@@ -35,6 +35,8 @@ export interface EventRegistration {
   user_id: string;
   status: "registered" | "waitlisted" | "cancelled";
   registered_at: string;
+  ticket_code?: string | null;
+  checked_in_at?: string | null;
 }
 
 export interface EventAttendee {
@@ -119,19 +121,16 @@ export async function fetchMyRegistration(
   const res = await authedFetch(`/events/${eventId}/registration`, {
     method: "GET",
   });
-  if (!res.ok) return null;
+  await requireSuccess(res, "Failed to load your ticket");
   const data = await res.json();
   return data.registration ?? null;
 }
 
-export async function registerForEvent(eventId: string): Promise<void> {
-  const res = await authedFetch(`/events/${eventId}/register`, {
-    method: "POST",
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || err.error || "Failed to register");
-  }
+export async function registerForEvent(eventId: string): Promise<EventRegistration> {
+  const res = await authedFetch(`/events/${eventId}/register`, { method: "POST" });
+  await requireSuccess(res, "Failed to register");
+  const data = await res.json();
+  return data.registration;
 }
 
 export async function cancelRegistration(eventId: string): Promise<void> {
@@ -185,23 +184,33 @@ export async function updateEvent(
 /** Admin: attendee roster with check-in + certificate state. */
 export async function fetchAttendees(eventId: string): Promise<EventAttendee[]> {
   const res = await authedFetch(`/events/${eventId}/attendees`, { method: "GET" });
-  if (!res.ok) return [];
+  await requireSuccess(res, "Failed to load the attendee roster");
   const data = await res.json();
   return data.attendees || data.data?.attendees || data.data || [];
 }
 
-/** Admin: mark a user as checked in (triggers certificate issuance). */
+export interface EventCheckIn {
+  attendee_name: string;
+  checked_in_at: string;
+  already_checked_in: boolean;
+  certificate_status: string;
+}
+
+async function requireSuccess(res: Response, fallback: string) {
+  if (res.ok) return;
+  const error = await res.json().catch(() => ({}));
+  throw new Error(error.message || error.error || fallback);
+}
+
+/** Admin: mark attendance and request certificate issuance. */
 export async function checkInAttendee(
   eventId: string,
-  userId: string
-): Promise<{ certificate_status: string }> {
+  identifier: { user_id: string } | { ticket_code: string }
+): Promise<EventCheckIn> {
   const res = await authedFetch(`/events/${eventId}/checkin`, {
     method: "POST",
-    body: JSON.stringify({ user_id: userId }),
+    body: JSON.stringify(identifier),
   });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || err.error || "Failed to check in attendee");
-  }
+  await requireSuccess(res, "Failed to check in attendee");
   return res.json();
 }
