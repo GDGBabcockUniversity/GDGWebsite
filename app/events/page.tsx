@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { fetchPublishedEvents } from "@/lib/events-service";
+import { fetchPublishedEvents } from "@/lib/server/events/public";
 
 export const revalidate = 60;
 

@@ -12,6 +12,7 @@ interface LoginModalProps {
   onClose: () => void;
   title?: string;
   subtitle?: string;
+  stayOnPage?: boolean;
 }
 
 /**
@@ -24,16 +25,17 @@ export default function LoginModal({
   onClose,
   title,
   subtitle,
+  stayOnPage = false,
 }: LoginModalProps) {
   const { user } = useAuth();
   const router = useRouter();
 
   const handleAuthed = useCallback(() => {
     onClose();
-    if (user && !isProfileComplete(user)) {
+    if (!stayOnPage && user && !isProfileComplete(user)) {
       router.push("/onboarding");
     }
-  }, [onClose, router, user]);
+  }, [onClose, router, stayOnPage, user]);
 
   if (!isOpen) return null;
 
