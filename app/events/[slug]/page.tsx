@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { fetchEventBySlug } from "@/lib/events-service";
+import { fetchEventBySlug } from "@/lib/server/events/public";
 import { RegisterButton } from "@/components/events/register-button";
 import { SITE_URL, SITE_NAME } from "@/lib/content/site";
 

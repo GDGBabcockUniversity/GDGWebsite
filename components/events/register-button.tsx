@@ -94,9 +94,7 @@ function EventTicket({ eventId, capacityFull, startsAt, published }: RegisterBut
         setRegistration(null);
         setSoldOut(false);
       } else {
-        const current = await registerForEvent(eventId);
-        // Older service deployments return only the registration ID.
-        setRegistration(current.status ? current : await fetchMyRegistration(eventId));
+        setRegistration(await registerForEvent(eventId));
         setSoldOut(false);
       }
     } catch (error) {

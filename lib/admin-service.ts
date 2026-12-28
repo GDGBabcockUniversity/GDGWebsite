@@ -57,14 +57,15 @@ function authHeaders(token?: string): HeadersInit {
 }
 
 async function authedFetch(path: string, init: RequestInit): Promise<Response> {
-  const res = await fetch(`${AUTH_API_URL}${path}`, {
+  const url = path.startsWith("/api/") ? path : `${AUTH_API_URL}${path}`;
+  const res = await fetch(url, {
     ...init,
     headers: authHeaders(),
   });
   if (res.status === 401) {
     const newTokens = await refreshAccessToken();
     if (!newTokens) throw new Error("Session expired");
-    return fetch(`${AUTH_API_URL}${path}`, {
+    return fetch(url, {
       ...init,
       headers: authHeaders(newTokens.access_token),
     });
@@ -112,8 +113,18 @@ export async function updateUserRoles(
 
 /** Admin: cross-service analytics aggregates. */
 export async function fetchAnalyticsOverview(): Promise<AnalyticsOverview | null> {
-  const res = await authedFetch("/analytics/overview", { method: "GET" });
-  if (!res.ok) return null;
-  const data = await res.json();
-  return data.analytics || data.data?.analytics || data.data || null;
+  const events = await authedFetch("/api/events/admin/attendance", { method: "GET" });
+  if (!events.ok) return null;
+  const { event_attendance } = await events.json();
+
+  const overview = await authedFetch("/analytics/overview", { method: "GET" }).catch(() => null);
+  const data = overview?.ok ? await overview.json() : {};
+  const analytics = data.analytics || data.data?.analytics || data.data;
+  return {
+    top_scorers: analytics?.top_scorers ?? [],
+    most_played_games: analytics?.most_played_games ?? [],
+    most_read_articles: analytics?.most_read_articles ?? [],
+    track_participation: analytics?.track_participation ?? [],
+    event_attendance,
+  };
 }

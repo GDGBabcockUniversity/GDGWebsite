@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/content/site";
-import { fetchPublishedEvents } from "@/lib/events-service";
+import { fetchPublishedEvents } from "@/lib/server/events/public";
 
 // Rebuild the sitemap hourly so new events show up without a redeploy.
 export const revalidate = 3600;

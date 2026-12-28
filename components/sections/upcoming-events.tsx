@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import { fetchPublishedEvents } from "@/lib/events-service";
+import { fetchPublishedEvents } from "@/lib/server/events/public";
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-NG", {

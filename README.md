@@ -21,7 +21,7 @@ automatic certificates.
   chats.
 
 Identity is handled by the shared **auth service**
-([`GDGBabcockUniversity/auth`](https://github.com/GDGBabcockUniversity/auth),
+([`GDGBabcockUniversity/auth-v2`](https://github.com/GDGBabcockUniversity/auth-v2),
 deployed at `auth.gdgbabcock.com`): Firebase sign-in on the client, exchanged
 for a platform JWT. First login auto-creates the user; onboarding fills the
 profile with one `PUT /auth/profile`.
@@ -41,6 +41,28 @@ Next.js 14 (App Router) · React 18 · TypeScript · Tailwind CSS v4 (tokens in
 | `/team` | The team, browsable by year and organized into sections |
 | `/onboarding` | Native membership registration (replaces the Google Form) |
 | `/profile` | The linked member profile |
+
+## Event ticketing
+
+The Next.js backend owns event publishing, RSVPs, capacity, tickets, check-ins,
+and certificate records. Auth-v2 supplies the signed-in user and admin roles
+through `GET /auth/me`. The ticketing database stores Auth-v2 user IDs and the
+attendee details captured at registration for the organizer roster.
+
+1. Provision a PostgreSQL database for the website and apply
+   `psql "$EVENTS_DATABASE_URL" -v ON_ERROR_STOP=1 -f database/events.sql`.
+2. Set server-only `EVENTS_DATABASE_URL` in the website deployment. Use a pooled
+   connection string when running on Vercel. `AUTH_V2_API_URL` can override the
+   server's Auth-v2 address, which otherwise uses `NEXT_PUBLIC_AUTH_API_URL`
+   or `https://auth.gdgbabcock.com`.
+3. Set `EVENTS_CERT_SERVICE_URL` and `EVENTS_CERT_SERVICE_TOKEN` on the website
+   to enable certificate issuance and retries. Publish a staging event from
+   `/admin` to verify the full flow.
+
+The schema initializes a separate database. If a prior deployment has event
+records in legacy auth, export and import those records before opening
+registration on the website backend. Preserve event and user IDs and include the
+attendee details for each imported registration.
 
 ## Editing content (no code required)
 

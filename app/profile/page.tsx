@@ -65,8 +65,14 @@ import {
   type RadarStats,
 } from "@/lib/radar-service";
 
+import { fetchMyEventCertificates } from "@/lib/events-service";
+
 export default function ProfilePage() {
   const { user, logout, updateUserProfile, loading, error } = useAuth();
+  const [eventCertificates, setEventCertificates] = useState<{
+    userId: string;
+    items: Awaited<ReturnType<typeof fetchMyEventCertificates>>;
+  } | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
@@ -111,6 +117,20 @@ export default function ProfilePage() {
       cancelled = true;
     };
   }, [user]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    const userId = user.id;
+    let active = true;
+    fetchMyEventCertificates()
+      .then((items) => {
+        if (active) setEventCertificates({ userId, items });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
 
   // Build form state from user
   const buildFormFromUser = () => {
@@ -789,7 +809,9 @@ export default function ProfilePage() {
                 Certificates
               </h2>
               {(() => {
-                const certs = getCertificates(user);
+                const certs = eventCertificates?.userId === user?.id
+                  ? eventCertificates?.items ?? []
+                  : getCertificates(user);
                 if (certs.length === 0) {
                   return (
                     <div className="rounded-2xl border border-dashed border-white/15 bg-background p-6 text-center">

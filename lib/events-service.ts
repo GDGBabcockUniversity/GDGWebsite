@@ -1,16 +1,7 @@
-/**
- * Events service client — talks to the GDG Babcock Auth Service's /events
- * endpoints. Public fetchers are server-safe (no localStorage); authed
- * actions are client-only and mirror lib/auth-service.ts's JWT + 401-retry
- * pattern.
- */
+/** Client for the website’s own event and ticketing API. */
 
+import type { MemberCertificate } from "@/lib/member";
 import { getStoredTokens, refreshAccessToken } from "@/lib/auth-service";
-
-const AUTH_API_URL =
-  process.env.NEXT_PUBLIC_AUTH_API_URL || "https://auth.gdgbabcock.com";
-
-// ─── Types ──────────────────────────────────────────────────────────────────
 
 export interface PlatformEvent {
   id: string;
@@ -65,31 +56,6 @@ export interface EventInput {
 
 // ─── Public fetchers (server-safe, no localStorage) ────────────────────────
 
-/** List published events. Safe to call from server components. */
-export async function fetchPublishedEvents(): Promise<PlatformEvent[]> {
-  const res = await fetch(`${AUTH_API_URL}/events`, {
-    next: { revalidate: 60 },
-  });
-  if (!res.ok) return [];
-  const data = await res.json();
-  return data.events || data.data?.events || data.data || [];
-}
-
-/** Fetch a single published/ended event by slug. Returns null on 404. */
-export async function fetchEventBySlug(
-  slug: string
-): Promise<PlatformEvent | null> {
-  const res = await fetch(`${AUTH_API_URL}/events/${slug}`, {
-    next: { revalidate: 60 },
-  });
-  if (res.status === 404) return null;
-  if (!res.ok) return null;
-  const data = await res.json();
-  return data.event || data.data?.event || data.data || null;
-}
-
-// ─── Client-only authed actions ─────────────────────────────────────────────
-
 function authHeaders(token?: string): HeadersInit {
   const t = token || getStoredTokens()?.access_token;
   return {
@@ -99,14 +65,14 @@ function authHeaders(token?: string): HeadersInit {
 }
 
 async function authedFetch(path: string, init: RequestInit): Promise<Response> {
-  const res = await fetch(`${AUTH_API_URL}${path}`, {
+  const res = await fetch(`/api${path}`, {
     ...init,
     headers: authHeaders(),
   });
   if (res.status === 401) {
     const newTokens = await refreshAccessToken();
     if (!newTokens) throw new Error("Session expired");
-    return fetch(`${AUTH_API_URL}${path}`, {
+    return fetch(`/api${path}`, {
       ...init,
       headers: authHeaders(newTokens.access_token),
     });
@@ -213,4 +179,12 @@ export async function checkInAttendee(
   });
   await requireSuccess(res, "Failed to check in attendee");
   return res.json();
+}
+
+
+export async function fetchMyEventCertificates(): Promise<MemberCertificate[]> {
+  const res = await authedFetch("/events/me/certificates", { method: "GET" });
+  await requireSuccess(res, "Failed to load event certificates");
+  const data = await res.json();
+  return data.certificates;
 }
