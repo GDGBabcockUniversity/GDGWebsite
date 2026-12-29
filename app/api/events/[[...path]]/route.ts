@@ -1,3 +1,5 @@
+import { queueTicketEmail } from "@/lib/server/events/ticket-email";
+import { ticketPng } from "@/lib/server/events/ticket-qr";
 import { coverFormat, MAX_EVENT_COVER_BYTES, saveEventCover } from "@/lib/server/events/cover";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
@@ -94,6 +96,19 @@ async function handle(request: Request, context: { params: Promise<{ path?: stri
       const user = await profile(request);
       return json({ certificates: await EventStore.certificates(user.id) });
     }
+    if (id === "ticket-qr" && action && method === "GET") {
+      if (!ticketCode.test(action) || !await EventStore.hasActiveTicket(action)) {
+        fail(404, "Ticket not found");
+      }
+      return new Response(new Uint8Array(await ticketPng(action)), {
+        headers: {
+          "Content-Type": "image/png",
+          "Cache-Control": "private, no-store",
+          "X-Content-Type-Options": "nosniff",
+          "X-Robots-Tag": "noindex, nofollow",
+        },
+      });
+    }
     if (id && !action && method === "GET") {
       const event = await EventService.getBySlug(id);
       if (!event) fail(404, "Event not found");
@@ -114,9 +129,12 @@ async function handle(request: Request, context: { params: Promise<{ path?: stri
     }
     if (action === "register" && method === "POST") {
       const user = await profile(request);
-      const registration = await EventService.register(id, user);
+      const { registration, event, created } = await EventService.register(id, user);
       revalidateTag("events");
-      return json({ registration });
+      const emailStatus = created && registration?.ticket_code
+        ? await queueTicketEmail(event, user, registration.ticket_code)
+        : undefined;
+      return json({ registration, email_status: emailStatus });
     }
     if (action === "register" && method === "DELETE") {
       const user = await profile(request);
@@ -150,7 +168,10 @@ async function handle(request: Request, context: { params: Promise<{ path?: stri
   } catch (error) {
     const expected = error instanceof Error && "statusCode" in error && typeof error.statusCode === "number";
     if (!expected) console.error("Event request failed", error instanceof Error ? error.name : "Unknown error");
-    return json({ error: expected ? error.message : "Event request failed" }, expected ? error.statusCode as number : 500);
+    return json({
+      error: expected ? error.message : "Event request failed",
+      ...(expected && "code" in error && error.code === "EVENT_FULL" ? { code: error.code } : {}),
+    }, expected ? error.statusCode as number : 500);
   }
 }
 

@@ -59,6 +59,13 @@ attendee details captured at registration for the organizer roster.
    to enable certificate issuance and retries. Publish a staging event from
    `/admin` to verify the full flow.
 
+For ticket email, set the server-only `EVENTS_EMAIL_API_KEY` to the GDG
+Email Service project key that owns the `ticket` template. The backend queues
+one email per new booking at `https://email-service.pxxl.pro/api/email`
+(override the origin with `EVENTS_EMAIL_SERVICE_URL` in local tests).
+The event page still shows the ticket if the email service is unavailable
+or the recipient opted out.
+
 Event cover uploads use the public-read `event-covers` bucket on the Neon
 branch associated with the deployment. Configure `EVENT_COVER_S3_ENDPOINT`,
 `EVENT_COVER_S3_REGION`, `EVENT_COVER_S3_ACCESS_KEY_ID`, and
