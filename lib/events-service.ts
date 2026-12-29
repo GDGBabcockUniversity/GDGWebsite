@@ -91,11 +91,13 @@ export async function fetchMyRegistration(
   return data.registration ?? null;
 }
 
-export async function registerForEvent(eventId: string): Promise<EventRegistration> {
+export async function registerForEvent(eventId: string): Promise<{
+  registration: EventRegistration;
+  email_status?: "queued" | "failed" | "skipped";
+}> {
   const res = await authedFetch(`/events/${eventId}/register`, { method: "POST" });
   await requireSuccess(res, "Failed to register");
-  const data = await res.json();
-  return data.registration;
+  return res.json();
 }
 
 export async function cancelRegistration(eventId: string): Promise<void> {
@@ -164,7 +166,7 @@ export interface EventCheckIn {
 async function requireSuccess(res: Response, fallback: string) {
   if (res.ok) return;
   const error = await res.json().catch(() => ({}));
-  throw new Error(error.message || error.error || fallback);
+  throw Object.assign(new Error(error.message || error.error || fallback), { code: error.code });
 }
 
 /** Admin: mark attendance and request certificate issuance. */

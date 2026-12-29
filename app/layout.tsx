@@ -1,3 +1,4 @@
+import { Toaster } from "@/components/ui/sonner";
 import type React from "react";
 import type { Metadata } from "next";
 import "./globals.css";
@@ -91,6 +92,7 @@ export default function RootLayout({
             <Footer />
           </AuthProvider>
         </GlassProvider>
+        <Toaster />
         <Analytics />
       </body>
     </html>

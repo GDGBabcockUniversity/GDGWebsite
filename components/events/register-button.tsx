@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "@/components/auth-provider";
 import LoginModal from "@/components/login-modal";
@@ -94,13 +95,24 @@ function EventTicket({ eventId, capacityFull, startsAt, published }: RegisterBut
         setRegistration(null);
         setSoldOut(false);
       } else {
-        setRegistration(await registerForEvent(eventId));
+        const { registration: ticket, email_status } = await registerForEvent(eventId);
+        setRegistration(ticket);
+        if (email_status === "queued") toast.success("Ticket email queued");
+        if (email_status === "failed" || email_status === "skipped") {
+          toast.warning("Your ticket is ready. We couldn’t send the email.", {
+            description: "You can still use the QR code below.",
+          });
+        }
         setSoldOut(false);
       }
     } catch (error) {
       const detail = error instanceof Error ? error.message : "Could not update your registration";
-      if (detail === "Event is full") setSoldOut(true);
-      setMessage(detail);
+      if (error instanceof Error && "code" in error && error.code === "EVENT_FULL") {
+        setSoldOut(true);
+        toast.error("Event is sold out", { description: "All available tickets have been claimed." });
+      } else {
+        setMessage(detail);
+      }
     } finally {
       setBusy(false);
     }

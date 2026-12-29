@@ -59,12 +59,26 @@ attendee details captured at registration for the organizer roster.
    to enable certificate issuance and retries. Publish a staging event from
    `/admin` to verify the full flow.
 
+For ticket email, set the server-only `EVENTS_EMAIL_API_KEY` to the GDG
+Email Service project key that owns the `ticket` template and set
+`EVENTS_EMAIL_ADMIN_KEY` to the GDG Email Service admin key. Both values
+are sent from the server as request headers. The backend queues
+one email per new booking at `https://email-service.pxxl.pro/api/email`
+(override the origin with `EVENTS_EMAIL_SERVICE_URL` in local tests).
+The event page still shows the ticket if the email service is unavailable
+or the recipient opted out.
+
 Event cover uploads use the public-read `event-covers` bucket on the Neon
 branch associated with the deployment. Configure `EVENT_COVER_S3_ENDPOINT`,
 `EVENT_COVER_S3_REGION`, `EVENT_COVER_S3_ACCESS_KEY_ID`, and
 `EVENT_COVER_S3_SECRET_ACCESS_KEY` as server-only variables. Use a separate
 branch and credential for previews that need uploads. Admins can upload
 JPEG, PNG, and WebP images up to 3 MB from the event editor.
+
+The website uses Drizzle ORM for event queries and transactions over the Neon
+PostgreSQL connection. `database/events.sql` remains the database bootstrap
+because it installs the ticket-code trigger as well as the tables. Existing
+databases need no migration for the switch to Drizzle.
 
 The schema initializes a separate database. If a prior deployment has event
 records in legacy auth, export and import those records before opening
