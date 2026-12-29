@@ -1,4 +1,5 @@
-import { revalidateTag } from "next/cache";
+import { coverFormat, MAX_EVENT_COVER_BYTES, saveEventCover } from "@/lib/server/events/cover";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import EventService from "@/lib/server/events/service";
 import EventStore from "@/lib/server/events/store";
@@ -66,7 +67,19 @@ async function handle(request: Request, context: { params: Promise<{ path?: stri
       const user = await profile(request, true);
       const event = await EventService.createEvent(await bodyOf(request), user.id);
       revalidateTag("events");
+      revalidatePath("/events");
       return json({ event }, 201);
+    }
+    if (id === "admin" && action === "cover" && method === "POST") {
+      await profile(request, true);
+      if (Number(request.headers.get("content-length")) > MAX_EVENT_COVER_BYTES) {
+        fail(413, "Cover images must be 3 MB or smaller");
+      }
+      const bytes = new Uint8Array(await request.arrayBuffer());
+      if (bytes.length > MAX_EVENT_COVER_BYTES) fail(413, "Cover images must be 3 MB or smaller");
+      const format = coverFormat(bytes);
+      if (!format) fail(415, "Choose a JPEG, PNG, or WebP image");
+      return json({ url: await saveEventCover(bytes, format) }, 201);
     }
     if (id === "admin" && method === "GET") {
       await profile(request, true);
@@ -92,6 +105,7 @@ async function handle(request: Request, context: { params: Promise<{ path?: stri
       await profile(request, true);
       const event = await EventService.updateEvent(id, await bodyOf(request));
       revalidateTag("events");
+      revalidatePath("/events");
       return json({ event });
     }
     if (action === "registration" && method === "GET") {
