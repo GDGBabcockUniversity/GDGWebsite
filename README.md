@@ -78,6 +78,8 @@ PostgreSQL connection. `database/events.sql` remains the database bootstrap
 because it installs the ticket-code trigger as well as the tables. Existing
 databases need no migration for the switch to Drizzle.
 
+Apply `database/migrations/001_ticket_ids.sql` before deploying six-character ticket IDs. Existing QR codes remain valid.
+
 The schema initializes a separate database. If a prior deployment has event
 records in legacy auth, export and import those records before opening
 registration on the website backend. Preserve event and user IDs and include the

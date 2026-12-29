@@ -90,9 +90,9 @@ export default function AdminEventRosterPage() {
 
   const submitCode = useCallback((value: string) => {
     const normalized = value.trim().toLowerCase();
-    if (!/^[a-f0-9]{32}$/.test(normalized)) {
+    if (!/^(?:[a-hj-np-z2-9]{6}|[a-f0-9]{32})$/i.test(normalized)) {
       setResult(null);
-      setError("Enter the 32-character ticket code.");
+      setError("Enter the 6-character ticket ID or the original ticket code.");
       return;
     }
     void handleCheckIn({ ticket_code: normalized });

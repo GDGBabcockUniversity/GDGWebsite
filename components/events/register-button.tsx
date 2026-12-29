@@ -160,8 +160,8 @@ function EventTicket({ eventId, capacityFull, startsAt, published }: RegisterBut
                 marginSize={4}
                 title="Ticket QR code"
               />
-              <code className="block select-all break-all text-sm">{ticketCode}</code>
-              <Button className="mt-3" variant="outline" onClick={() => copyCode(ticketCode)}>
+              <code className="block select-all break-all text-sm">{registration.ticket_id || ticketCode}</code>
+              <Button className="mt-3" variant="outline" onClick={() => copyCode(registration.ticket_id || ticketCode)}>
                 Copy ticket code
               </Button>
               {copied && <p role="status" className="mt-2 text-sm">Ticket code copied.</p>}

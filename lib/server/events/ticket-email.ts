@@ -16,6 +16,7 @@ export async function queueTicketEmail(
   event: { title: string; starts_at: string | Date; location?: string | null },
   attendee: { email: string; full_name?: string | null },
   ticketCode: string,
+  ticketId: string,
 ): Promise<"queued" | "failed" | "skipped"> {
   const adminKey = process.env.EVENTS_EMAIL_ADMIN_KEY;
   const projectId = process.env.EVENTS_EMAIL_PROJECT_ID;
@@ -45,7 +46,7 @@ export async function queueTicketEmail(
           Venue: event.location?.trim() || "To be announced",
           TicketType: "Free admission",
           QRCodeURL: new URL(`/api/events/ticket-qr/${ticketCode}`, SITE_URL).toString(),
-          TicketID: ticketCode,
+          TicketID: ticketId,
         },
       }),
     });
