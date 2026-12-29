@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
+
 import { useEffect, useState } from "react";
 import {
   fetchAdminUsers,
@@ -151,7 +153,7 @@ export default function AdminUsersPage() {
             {loading ? (
               <tr>
                 <td className="px-4 py-6 text-white/50" colSpan={7}>
-                  Loading…
+                  <LoadingSpinner className="w-full py-6" label="Loading results" />
                 </td>
               </tr>
             ) : users.length === 0 ? (
@@ -237,7 +239,7 @@ export default function AdminUsersPage() {
                             disabled={saving}
                             onClick={() => handleSave(user.id)}
                           >
-                            {saving ? "Saving…" : "Save"}
+                            {saving ? <LoadingSpinner label="Saving user" className="text-current" /> : "Save"}
                           </Button>
                         </div>
                       </td>

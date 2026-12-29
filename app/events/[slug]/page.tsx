@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowLeft, MapPin } from "lucide-react";
 import { notFound } from "next/navigation";
 import { fetchEventBySlug } from "@/lib/server/events/public";
 import { RegisterButton } from "@/components/events/register-button";
@@ -94,12 +96,15 @@ export default async function EventPage({ params }: EventPageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(eventJsonLd) }}
       />
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-4xl">
+        <Link href="/events" className="mb-8 inline-flex items-center gap-2 text-sm font-semibold text-white/60 transition-colors hover:text-white">
+          <ArrowLeft aria-hidden="true" className="size-4" /> All events
+        </Link>
         {event.cover_image_url && (
           <img
             src={event.cover_image_url}
             alt=""
-            className="mb-8 w-full rounded-3xl border border-white/12 object-cover"
+            className="mb-8 aspect-[16/9] w-full rounded-3xl border border-white/12 object-cover"
           />
         )}
         <p className="text-xs font-bold uppercase tracking-[0.25em] text-gdg-red">
@@ -109,7 +114,7 @@ export default async function EventPage({ params }: EventPageProps) {
           {event.title}
         </h1>
         {event.location && (
-          <p className="mt-4 text-base text-white/60">{event.location}</p>
+          <p className="mt-4 flex items-center gap-2 text-base text-white/60"><MapPin aria-hidden="true" className="size-4 shrink-0 text-gdg-blue" />{event.location}</p>
         )}
         {event.description && (
           <p className="mt-6 whitespace-pre-line text-base leading-relaxed text-white/70">
@@ -122,7 +127,7 @@ export default async function EventPage({ params }: EventPageProps) {
           </p>
         )}
 
-        <div className="mt-10">
+        <div className="mt-10 rounded-3xl border border-white/12 bg-[#161616] p-6 sm:p-8">
           <RegisterButton
             eventId={event.id}
             capacityFull={capacityFull}

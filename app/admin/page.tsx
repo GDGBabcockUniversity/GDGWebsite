@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -128,9 +130,9 @@ export default function AdminEventsPage() {
 
   return (
     <>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold text-gdg-cream">Events</h1>
-        <Button onClick={openCreate}>New event</Button>
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-3xl font-bold text-gdg-cream">Events</h2>
+        <Button className="rounded-full" onClick={openCreate}>New event</Button>
       </div>
 
       {showForm && (
@@ -238,7 +240,7 @@ export default function AdminEventsPage() {
 
           <div className="mt-6 flex gap-3">
             <Button type="submit" disabled={saving}>
-              {saving ? "Saving…" : editingId ? "Save changes" : "Create event"}
+              {saving ? <LoadingSpinner label="Saving event" className="text-current" /> : editingId ? "Save changes" : "Create event"}
             </Button>
             <Button
               type="button"
@@ -268,7 +270,7 @@ export default function AdminEventsPage() {
             {loading ? (
               <tr>
                 <td className="px-4 py-6 text-white/50" colSpan={5}>
-                  Loading…
+                  <LoadingSpinner className="w-full py-6" label="Loading results" />
                 </td>
               </tr>
             ) : events.length === 0 ? (

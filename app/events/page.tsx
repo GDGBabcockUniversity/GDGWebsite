@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowUpRight, CalendarDays, MapPin } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { fetchPublishedEvents } from "@/lib/server/events/public";
 
@@ -37,7 +38,7 @@ export default async function EventsPage() {
         <p className="text-xs font-bold uppercase tracking-[0.25em] text-gdg-red">
           Events
         </p>
-        <h1 className="mt-4 max-w-3xl text-5xl font-bold leading-[1.05] text-gdg-cream sm:text-6xl">
+        <h1 className="mt-4 max-w-4xl text-5xl font-bold leading-[1.05] text-gdg-cream sm:text-6xl lg:text-7xl">
           Browse & register for GDG Babcock events.
         </h1>
 
@@ -46,7 +47,7 @@ export default async function EventsPage() {
             Upcoming
           </h2>
           {upcoming.length === 0 ? (
-            <p className="mt-6 text-white/50">
+            <p className="mt-6 rounded-3xl border border-white/12 bg-[#161616] px-6 py-10 text-center text-white/60">
               No upcoming events right now — check back soon.
             </p>
           ) : (
@@ -75,39 +76,30 @@ export default async function EventsPage() {
   );
 }
 
-function EventCard({
-  event,
-}: {
-  event: Awaited<ReturnType<typeof fetchPublishedEvents>>[number];
-}) {
+function EventCard({ event }: { event: Awaited<ReturnType<typeof fetchPublishedEvents>>[number] }) {
   return (
-    <Link
-      href={`/events/${event.slug}`}
-      className="group block rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-4"
-    >
-      <Card className="h-full gap-0 overflow-hidden rounded-3xl border-white/12 bg-[#161616] py-0 transition-colors group-hover:border-white/30">
-      {event.cover_image_url && (
-        <img src={event.cover_image_url} alt="" loading="lazy" className="aspect-video w-full object-cover" />
-      )}
-      <CardContent className="p-6">
-      <p className="text-xs font-semibold text-white/40">
-        {formatDate(event.starts_at)}
-      </p>
-      <p className="mt-3 text-xl font-bold text-gdg-cream">{event.title}</p>
-      {event.location && (
-        <p className="mt-2 text-sm text-white/55">{event.location}</p>
-      )}
-      {event.description && (
-        <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-white/55">
-          {event.description}
-        </p>
-      )}
-      {typeof event.capacity === "number" && (
-        <p className="mt-4 text-xs font-medium text-white/40">
-          {event.registered_count ?? 0} / {event.capacity} registered
-        </p>
-      )}
-      </CardContent>
+    <Link href={`/events/${event.slug}`}
+      className="group block h-full rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gdg-blue">
+      <Card className="flex h-full gap-0 overflow-hidden rounded-3xl border-white/12 bg-[#161616] py-0 transition-colors group-hover:border-white/30">
+        {event.cover_image_url && (
+          <img src={event.cover_image_url} alt="" loading="lazy" className="aspect-video w-full object-cover" />
+        )}
+        <CardContent className="flex flex-1 flex-col p-6">
+          <p className="flex items-center gap-2 text-xs font-semibold text-gdg-blue">
+            <CalendarDays aria-hidden="true" className="size-4 shrink-0" /> {formatDate(event.starts_at)}
+          </p>
+          <div className="mt-4 flex items-start justify-between gap-4">
+            <h3 className="text-xl font-bold text-gdg-cream">{event.title}</h3>
+            <ArrowUpRight aria-hidden="true" className="size-5 shrink-0 text-white/40 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-white" />
+          </div>
+          {event.location && <p className="mt-3 flex items-center gap-2 text-sm text-white/60"><MapPin aria-hidden="true" className="size-4 shrink-0" />{event.location}</p>}
+          {event.description && <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-white/55">{event.description}</p>}
+          {typeof event.capacity === "number" && (
+            <p className="mt-auto pt-5 text-xs font-medium text-white/40">
+              {event.registered_count ?? 0} / {event.capacity} registered
+            </p>
+          )}
+        </CardContent>
       </Card>
     </Link>
   );
