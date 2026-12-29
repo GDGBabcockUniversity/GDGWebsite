@@ -75,6 +75,11 @@ branch associated with the deployment. Configure `EVENT_COVER_S3_ENDPOINT`,
 branch and credential for previews that need uploads. Admins can upload
 JPEG, PNG, and WebP images up to 3 MB from the event editor.
 
+The website uses Drizzle ORM for event queries and transactions over the Neon
+PostgreSQL connection. `database/events.sql` remains the database bootstrap
+because it installs the ticket-code trigger as well as the tables. Existing
+databases need no migration for the switch to Drizzle.
+
 The schema initializes a separate database. If a prior deployment has event
 records in legacy auth, export and import those records before opening
 registration on the website backend. Preserve event and user IDs and include the
