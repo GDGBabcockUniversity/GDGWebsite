@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   createEvent,
+  deleteEvent,
   fetchAdminEvents,
   updateEvent,
   uploadEventCover,
@@ -55,6 +56,7 @@ export default function AdminEventsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<EventInput>(EMPTY_FORM);
   const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -100,6 +102,21 @@ export default function AdminEventsPage() {
     setCoverFile(null);
     setError(null);
     setShowForm(true);
+  };
+
+  const handleDelete = async (event: PlatformEvent) => {
+    if (!window.confirm(`Delete “${event.title}”? This permanently removes its registrations and check-ins. Issued certificates will no longer be linked to the event.`)) return;
+    setDeletingId(event.id);
+    setLoadError(null);
+    try {
+      await deleteEvent(event.id);
+      if (editingId === event.id) setShowForm(false);
+      await loadEvents();
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "Failed to delete event");
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -318,6 +335,14 @@ export default function AdminEventsPage() {
                       className="text-xs font-semibold text-white/60 hover:text-white"
                     >
                       Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(event)}
+                      disabled={deletingId !== null || saving}
+                      className="ml-4 text-xs font-semibold text-red-400 hover:text-red-300 disabled:opacity-50"
+                    >
+                      {deletingId === event.id ? <LoadingSpinner label="Deleting event" className="text-red-400" /> : "Delete"}
                     </button>
                   </td>
                 </tr>

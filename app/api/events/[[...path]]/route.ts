@@ -124,6 +124,16 @@ async function handle(request: Request, context: { params: Promise<{ path?: stri
       revalidatePath("/events");
       return json({ event });
     }
+    if (!action && method === "DELETE") {
+      await profile(request, true);
+      const deleted = await EventStore.delete(id);
+      if (deleted) {
+        revalidateTag("events");
+        revalidatePath("/events");
+      }
+      // A repeated delete succeeds, making retries safe.
+      return json({ success: true });
+    }
     if (action === "registration" && method === "GET") {
       const user = await profile(request);
       return json({ registration: await EventService.getMyRegistration(id, user.id) });
