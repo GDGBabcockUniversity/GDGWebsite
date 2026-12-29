@@ -51,7 +51,6 @@ export interface EventInput {
   ends_at?: string;
   capacity?: number | null;
   status?: "draft" | "published" | "ended" | "cancelled";
-  certificate_type?: "participation" | "completion";
 }
 
 // ─── Public fetchers (server-safe, no localStorage) ────────────────────────
@@ -67,14 +66,14 @@ function authHeaders(token?: string): HeadersInit {
 async function authedFetch(path: string, init: RequestInit): Promise<Response> {
   const res = await fetch(`/api${path}`, {
     ...init,
-    headers: authHeaders(),
+    headers: { ...authHeaders(), ...init.headers },
   });
   if (res.status === 401) {
     const newTokens = await refreshAccessToken();
     if (!newTokens) throw new Error("Session expired");
     return fetch(`/api${path}`, {
       ...init,
-      headers: authHeaders(newTokens.access_token),
+      headers: { ...authHeaders(newTokens.access_token), ...init.headers },
     });
   }
   return res;
@@ -187,4 +186,16 @@ export async function fetchMyEventCertificates(): Promise<MemberCertificate[]> {
   await requireSuccess(res, "Failed to load event certificates");
   const data = await res.json();
   return data.certificates;
+}
+
+
+export async function uploadEventCover(file: File): Promise<string> {
+  const response = await authedFetch("/events/admin/cover", {
+    method: "POST",
+    headers: { "Content-Type": file.type || "application/octet-stream" },
+    body: file,
+  });
+  await requireSuccess(response, "Failed to upload the cover image");
+  const { url } = await response.json();
+  return url;
 }

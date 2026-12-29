@@ -6,11 +6,16 @@ import {
   createEvent,
   fetchAdminEvents,
   updateEvent,
+  uploadEventCover,
   type EventInput,
   type PlatformEvent,
 } from "@/lib/events-service";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
 const EMPTY_FORM: EventInput = {
   title: "",
@@ -20,7 +25,6 @@ const EMPTY_FORM: EventInput = {
   ends_at: "",
   capacity: undefined,
   status: "draft",
-  certificate_type: "participation",
   cover_image_url: "",
 };
 
@@ -47,6 +51,7 @@ export default function AdminEventsPage() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<EventInput>(EMPTY_FORM);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,6 +73,7 @@ export default function AdminEventsPage() {
   const openCreate = () => {
     setEditingId(null);
     setForm(EMPTY_FORM);
+    setCoverFile(null);
     setError(null);
     setShowForm(true);
   };
@@ -82,9 +88,9 @@ export default function AdminEventsPage() {
       ends_at: toDatetimeLocal(event.ends_at),
       capacity: event.capacity ?? undefined,
       status: event.status,
-      certificate_type: event.certificate_type,
       cover_image_url: event.cover_image_url || "",
     });
+    setCoverFile(null);
     setError(null);
     setShowForm(true);
   };
@@ -100,6 +106,12 @@ export default function AdminEventsPage() {
         ends_at: form.ends_at ? new Date(form.ends_at).toISOString() : undefined,
         capacity: form.capacity ? Number(form.capacity) : null,
       };
+      if (coverFile) {
+        if (coverFile.size > 3 * 1024 * 1024) throw new Error("Cover images must be 3 MB or smaller");
+        payload.cover_image_url = await uploadEventCover(coverFile);
+        setForm((current) => ({ ...current, cover_image_url: payload.cover_image_url }));
+        setCoverFile(null);
+      }
       if (editingId) {
         await updateEvent(editingId, payload);
       } else {
@@ -122,45 +134,45 @@ export default function AdminEventsPage() {
       </div>
 
       {showForm && (
+        <Card className="mt-8 border-white/12 bg-[#161616] p-6">
         <form
           onSubmit={handleSubmit}
-          className="mt-8 rounded-3xl border border-white/12 bg-[#161616] p-6"
         >
           <h2 className="text-lg font-bold text-gdg-cream">
             {editingId ? "Edit event" : "New event"}
           </h2>
 
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
-            <Field label="Title">
-              <Input
+          <fieldset disabled={saving} className="mt-6 grid gap-4 sm:grid-cols-2">
+            <Field id="event-title" label="Title">
+              <Input id="event-title"
                 required
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
               />
             </Field>
-            <Field label="Location">
-              <Input
+            <Field id="event-location" label="Location">
+              <Input id="event-location"
                 value={form.location}
                 onChange={(e) => setForm({ ...form, location: e.target.value })}
               />
             </Field>
-            <Field label="Starts at">
-              <Input
+            <Field id="event-starts" label="Starts at">
+              <Input id="event-starts"
                 required
                 type="datetime-local"
                 value={form.starts_at}
                 onChange={(e) => setForm({ ...form, starts_at: e.target.value })}
               />
             </Field>
-            <Field label="Ends at">
-              <Input
+            <Field id="event-ends" label="Ends at">
+              <Input id="event-ends"
                 type="datetime-local"
                 value={form.ends_at}
                 onChange={(e) => setForm({ ...form, ends_at: e.target.value })}
               />
             </Field>
-            <Field label="Capacity (blank = unlimited)">
-              <Input
+            <Field id="event-capacity" label="Capacity (blank = unlimited)">
+              <Input id="event-capacity"
                 type="number"
                 min={1}
                 value={form.capacity ?? ""}
@@ -172,58 +184,57 @@ export default function AdminEventsPage() {
                 }
               />
             </Field>
-            <Field label="Cover image URL">
+            <Field id="event-cover" label="Cover image">
               <Input
-                value={form.cover_image_url}
-                onChange={(e) =>
-                  setForm({ ...form, cover_image_url: e.target.value })
-                }
+                key={editingId ?? "new"}
+                id="event-cover"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                aria-describedby="event-cover-help"
+                onChange={(e) => setCoverFile(e.target.files?.[0] ?? null)}
               />
+              <p id="event-cover-help" className="mt-1 text-xs text-white/60">JPEG, PNG, or WebP up to 3 MB.</p>
+              {form.cover_image_url && (
+                <div className="mt-3 flex items-center gap-3">
+                  <img src={form.cover_image_url} alt="Current event cover" className="h-16 w-24 rounded-md object-cover" />
+                  <Button type="button" size="sm" variant="outline" disabled={saving}
+                    onClick={() => setForm({ ...form, cover_image_url: "" })}>
+                    Remove current cover
+                  </Button>
+                </div>
+              )}
             </Field>
-            <Field label="Status">
-              <select
+            <Field id="event-status" label="Status">
+              <Select
+                disabled={saving}
                 value={form.status}
-                onChange={(e) =>
-                  setForm({ ...form, status: e.target.value as EventInput["status"] })
-                }
-                className="h-9 w-full rounded-md border border-white/15 bg-transparent px-3 text-sm text-white"
+                onValueChange={(status) => setForm({ ...form, status: status as EventInput["status"] })}
               >
-                <option value="draft">Draft</option>
-                <option value="published">Published</option>
-                <option value="ended">Ended</option>
-                <option value="cancelled">Cancelled</option>
-              </select>
-            </Field>
-            <Field label="Certificate type">
-              <select
-                value={form.certificate_type}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    certificate_type: e.target.value as EventInput["certificate_type"],
-                  })
-                }
-                className="h-9 w-full rounded-md border border-white/15 bg-transparent px-3 text-sm text-white"
-              >
-                <option value="participation">Participation</option>
-                <option value="completion">Completion</option>
-              </select>
+                <SelectTrigger id="event-status" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="draft">Draft</SelectItem>
+                  <SelectItem value="published">Published</SelectItem>
+                  <SelectItem value="ended">Ended</SelectItem>
+                  <SelectItem value="cancelled">Cancelled</SelectItem>
+                </SelectContent>
+              </Select>
             </Field>
             <div className="sm:col-span-2">
-              <Field label="Description">
-                <textarea
+              <Field id="event-description" label="Description">
+                <Textarea id="event-description"
                   value={form.description}
                   onChange={(e) =>
                     setForm({ ...form, description: e.target.value })
                   }
                   rows={4}
-                  className="w-full rounded-md border border-white/15 bg-transparent px-3 py-2 text-sm text-white"
                 />
               </Field>
             </div>
-          </div>
+          </fieldset>
 
-          {error && <p className="mt-4 text-sm text-red-400">{error}</p>}
+          {error && <p role="alert" className="mt-4 text-sm text-red-400">{error}</p>}
 
           <div className="mt-6 flex gap-3">
             <Button type="submit" disabled={saving}>
@@ -232,12 +243,14 @@ export default function AdminEventsPage() {
             <Button
               type="button"
               variant="outline"
+              disabled={saving}
               onClick={() => setShowForm(false)}
             >
               Cancel
             </Button>
           </div>
         </form>
+        </Card>
       )}
 
       <div className="mt-10 overflow-x-auto rounded-3xl border border-white/12">
@@ -303,12 +316,12 @@ export default function AdminEventsPage() {
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="mb-1.5 block text-xs font-medium text-white/50">
+      <Label htmlFor={id} className="mb-1.5 block text-xs font-medium text-white/70">
         {label}
-      </label>
+      </Label>
       {children}
     </div>
   );

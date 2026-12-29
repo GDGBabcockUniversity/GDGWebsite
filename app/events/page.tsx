@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Card, CardContent } from "@/components/ui/card";
 import { fetchPublishedEvents } from "@/lib/server/events/public";
 
 export const revalidate = 60;
@@ -82,8 +83,13 @@ function EventCard({
   return (
     <Link
       href={`/events/${event.slug}`}
-      className="group flex flex-col rounded-3xl border border-white/12 bg-[#161616] p-6 transition-colors hover:border-white/30"
+      className="group block rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-4"
     >
+      <Card className="h-full gap-0 overflow-hidden rounded-3xl border-white/12 bg-[#161616] py-0 transition-colors group-hover:border-white/30">
+      {event.cover_image_url && (
+        <img src={event.cover_image_url} alt="" loading="lazy" className="aspect-video w-full object-cover" />
+      )}
+      <CardContent className="p-6">
       <p className="text-xs font-semibold text-white/40">
         {formatDate(event.starts_at)}
       </p>
@@ -101,6 +107,8 @@ function EventCard({
           {event.registered_count ?? 0} / {event.capacity} registered
         </p>
       )}
+      </CardContent>
+      </Card>
     </Link>
   );
 }
