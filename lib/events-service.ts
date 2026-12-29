@@ -115,7 +115,7 @@ export async function cancelRegistration(eventId: string): Promise<void> {
 export async function fetchAdminEvents(status?: string): Promise<PlatformEvent[]> {
   const query = status ? `?status=${encodeURIComponent(status)}` : "";
   const res = await authedFetch(`/events/admin/all${query}`, { method: "GET" });
-  if (!res.ok) return [];
+  await requireSuccess(res, "Failed to load events");
   const data = await res.json();
   return data.events || data.data?.events || data.data || [];
 }
