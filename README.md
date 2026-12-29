@@ -59,11 +59,9 @@ attendee details captured at registration for the organizer roster.
    to enable certificate issuance and retries. Publish a staging event from
    `/admin` to verify the full flow.
 
-For ticket email, set the server-only `EVENTS_EMAIL_API_KEY` to the GDG
-Email Service project key that owns the `ticket` template and set
-`EVENTS_EMAIL_ADMIN_KEY` to the GDG Email Service admin key. Both values
-are sent from the server as request headers. The backend queues
-one email per new booking at `https://email-service.pxxl.pro/api/email`
+For ticket email, set the server-only `EVENTS_EMAIL_ADMIN_KEY` to the GDG
+Email Service admin key. The backend queues the website project's `ticket`
+template through the admin email endpoint at `https://email-service.pxxl.pro`
 (override the origin with `EVENTS_EMAIL_SERVICE_URL` in local tests).
 The event page still shows the ticket if the email service is unavailable
 or the recipient opted out.
