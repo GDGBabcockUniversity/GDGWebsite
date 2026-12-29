@@ -27,6 +27,7 @@ export interface EventRegistration {
   status: "registered" | "waitlisted" | "cancelled";
   registered_at: string;
   ticket_code?: string | null;
+  ticket_id?: string | null;
   checked_in_at?: string | null;
 }
 

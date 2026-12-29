@@ -10,6 +10,7 @@ export const runtime = "nodejs";
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const ticketCode = /^[a-f0-9]{32}$/;
+const checkInCode = /^(?:[A-HJ-NP-Z2-9]{6}|[a-f0-9]{32})$/i;
 
 function fail(statusCode: number, message: string): never {
   throw Object.assign(new Error(message), { statusCode });
@@ -132,7 +133,7 @@ async function handle(request: Request, context: { params: Promise<{ path?: stri
       const { registration, event, created } = await EventService.register(id, user);
       revalidateTag("events");
       const emailStatus = created && registration?.ticket_code
-        ? await queueTicketEmail(event, user, registration.ticket_code)
+        ? await queueTicketEmail(event, user, registration.ticket_code, registration.ticket_id || registration.ticket_code)
         : undefined;
       return json({ registration, email_status: emailStatus });
     }
@@ -153,7 +154,7 @@ async function handle(request: Request, context: { params: Promise<{ path?: stri
       const hasTicket = ticket_code !== undefined;
       if (hasUser === hasTicket ||
           (hasUser && (typeof user_id !== "string" || !uuid.test(user_id))) ||
-          (hasTicket && (typeof ticket_code !== "string" || !ticketCode.test(ticket_code)))) {
+          (hasTicket && (typeof ticket_code !== "string" || !checkInCode.test(ticket_code)))) {
         fail(400, "Supply a valid user ID or ticket code");
       }
       const result = await EventService.checkIn(id, { userId: user_id, ticketCode: ticket_code }, admin.id);
