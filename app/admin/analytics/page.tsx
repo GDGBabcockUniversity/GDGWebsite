@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
+
 import { useEffect, useState } from "react";
 import {
   Bar,
@@ -85,7 +87,7 @@ export default function AdminAnalyticsPage() {
       </div>
 
       {loading ? (
-        <p className="mt-8 text-sm text-white/50">Loading…</p>
+        <div className="flex min-h-48 items-center justify-center"><LoadingSpinner label="Loading analytics" /></div>
       ) : !data ? (
         <p className="mt-8 text-sm text-white/50">Failed to load analytics.</p>
       ) : (

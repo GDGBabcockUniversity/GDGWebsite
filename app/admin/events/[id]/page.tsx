@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { TicketScanner } from "@/components/events/ticket-scanner";
@@ -105,14 +107,14 @@ export default function AdminEventRosterPage() {
 
   return (
     <>
-      <div className="mt-4">
+      <div className="mt-8">
         <Link href="/admin" className="text-sm text-white/50 hover:text-white">
           ← Back to events
         </Link>
       </div>
       <h1 className="mt-4 text-3xl font-bold text-gdg-cream">Attendee roster</h1>
 
-      <section className="mt-6 rounded-3xl border border-white/12 p-5" aria-labelledby="ticket-check-in">
+      <section className="mt-6 rounded-3xl border border-white/12 bg-[#161616] p-5 sm:p-6" aria-labelledby="ticket-check-in">
         <h2 id="ticket-check-in" className="text-xl font-semibold">Ticket check-in</h2>
         <Button
           className="mt-4"
@@ -146,7 +148,7 @@ export default function AdminEventRosterPage() {
             />
           </label>
           <Button type="submit" disabled={!!pending}>
-            {pending === "ticket" ? "Checking in…" : "Check in"}
+            {pending === "ticket" ? <LoadingSpinner label="Checking in" className="text-current" /> : "Check in"}
           </Button>
         </form>
         {error && <p role="alert" className="mt-4 text-sm text-red-400">{error}</p>}
@@ -182,7 +184,7 @@ export default function AdminEventRosterPage() {
             {loading ? (
               <tr>
                 <td className="px-4 py-6 text-white/50" colSpan={7}>
-                  Loading…
+                  <LoadingSpinner className="w-full py-6" label="Loading results" />
                 </td>
               </tr>
             ) : rosterError ? null : attendees.length === 0 ? (
@@ -231,7 +233,7 @@ export default function AdminEventRosterPage() {
                         className="rounded-full border border-white/20 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         {busy
-                          ? "Working…"
+                          ? <LoadingSpinner label="Checking in" className="text-current" />
                           : isCheckedIn && !certIssued
                             ? "Retry cert"
                             : isCheckedIn

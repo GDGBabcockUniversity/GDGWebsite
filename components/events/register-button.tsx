@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
+
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { QRCodeSVG } from "qrcode.react";
@@ -36,7 +38,7 @@ export function RegisterButton(props: RegisterButtonProps) {
   return (
     <>
       {loading && !loginOpen ? (
-        <p role="status">Loading registration…</p>
+        <LoadingSpinner label="Loading registration" className="min-h-12 w-full sm:w-auto" />
       ) : (
         <>
           {closed && <p className="mb-3 text-white/70">Registration is closed.</p>}
@@ -128,7 +130,7 @@ function EventTicket({ eventId, capacityFull, startsAt, published }: RegisterBut
   }
 
   if (loading) {
-    return <p role="status">Loading registration…</p>;
+    return <LoadingSpinner label="Loading registration" className="min-h-12 w-full sm:w-auto" />;
   }
 
   if (loadFailed) {
@@ -171,7 +173,7 @@ function EventTicket({ eventId, capacityFull, startsAt, published }: RegisterBut
           )}
           {!registration.checked_in_at && (
             <Button variant="outline" disabled={busy} onClick={() => updateRegistration("cancel")}>
-              {busy ? "Cancelling…" : "Cancel registration"}
+              {busy ? <LoadingSpinner label="Cancelling registration" className="text-current" /> : "Cancel registration"}
             </Button>
           )}
         </>
@@ -181,7 +183,7 @@ function EventTicket({ eventId, capacityFull, startsAt, published }: RegisterBut
         <>
           {soldOut && <p role="status" className="mb-3 text-white/70">Event is sold out.</p>}
           <Button size="lg" disabled={busy} onClick={() => updateRegistration("register")}>
-            {busy ? "Requesting ticket…" : soldOut ? "Check for an available ticket" : "Get free ticket"}
+            {busy ? <LoadingSpinner label="Requesting ticket" className="text-current" /> : soldOut ? "Check for an available ticket" : "Get free ticket"}
           </Button>
         </>
       )}

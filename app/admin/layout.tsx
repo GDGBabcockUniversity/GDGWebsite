@@ -1,17 +1,21 @@
 "use client";
 
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
+
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
 import AdminSignIn from "@/components/admin-sign-in";
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const { user, isAuthenticated, loading, logout } = useAuth();
+  const pathname = usePathname();
 
   if (loading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#0f0f0f]">
-        <p className="text-sm text-white/50">Loading…</p>
+        <LoadingSpinner label="Loading admin" />
       </main>
     );
   }
@@ -64,23 +68,23 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <main className="min-h-screen bg-[#0f0f0f] px-6 pb-24 pt-36">
       <div className="mx-auto max-w-5xl">
-        <p className="text-xs font-bold uppercase tracking-[0.25em] text-gdg-red">
-          Admin
-        </p>
-        <nav className="mt-4 flex flex-wrap gap-5 text-sm font-medium text-white/50">
-          <Link href="/admin" className="hover:text-white">
-            Events
-          </Link>
-          <Link href="/admin/users" className="hover:text-white">
-            Users
-          </Link>
-          <Link href="/studio" className="hover:text-white">
-            Studio
-          </Link>
-          <Link href="/admin/analytics" className="hover:text-white">
-            Analytics
-          </Link>
-        </nav>
+        <div className="border-b border-white/12 pb-6">
+          <p className="text-xs font-bold uppercase tracking-[0.25em] text-gdg-blue">GDG Babcock</p>
+          <h1 className="mt-3 text-3xl font-bold text-gdg-cream sm:text-4xl">Admin dashboard</h1>
+          <nav aria-label="Admin navigation" className="mt-6 flex flex-wrap gap-2">
+            {[
+              { href: "/admin", label: "Events", active: pathname === "/admin" || pathname.startsWith("/admin/events/") },
+              { href: "/admin/users", label: "Users", active: pathname.startsWith("/admin/users") },
+              { href: "/admin/analytics", label: "Analytics", active: pathname.startsWith("/admin/analytics") },
+              { href: "/studio", label: "Studio", active: false },
+            ].map(({ href, label, active }) => (
+              <Link key={href} href={href} aria-current={active ? "page" : undefined}
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gdg-blue ${active ? "bg-gdg-cream text-[#0f0f0f]" : "text-white/65 hover:bg-white/10 hover:text-white"}`}>
+                {label}
+              </Link>
+            ))}
+          </nav>
+        </div>
         {children}
       </div>
     </main>
