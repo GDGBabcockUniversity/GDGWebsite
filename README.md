@@ -60,7 +60,7 @@ attendee details captured at registration for the organizer roster.
    `/admin` to verify the full flow.
 
 For ticket email, set the server-only `EVENTS_EMAIL_ADMIN_KEY` to the GDG
-Email Service admin key. The backend queues the website project's `ticket`
+Email Service admin key and `EVENTS_EMAIL_PROJECT_ID` to the website's email service project ID. The backend queues the project's `ticket`
 template through the admin email endpoint at `https://email-service.pxxl.pro`
 (override the origin with `EVENTS_EMAIL_SERVICE_URL` in local tests).
 The event page still shows the ticket if the email service is unavailable
