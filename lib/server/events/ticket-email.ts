@@ -17,20 +17,18 @@ export async function queueTicketEmail(
   attendee: { email: string; full_name?: string | null },
   ticketCode: string,
 ): Promise<"queued" | "failed" | "skipped"> {
-  const apiKey = process.env.EVENTS_EMAIL_API_KEY;
   const adminKey = process.env.EVENTS_EMAIL_ADMIN_KEY;
-  if (!apiKey || !adminKey) {
+  if (!adminKey) {
     console.error("Ticket email is not configured");
     return "failed";
   }
 
   try {
     const startsAt = new Date(event.starts_at);
-    const response = await fetch(new URL("/api/email", process.env.EVENTS_EMAIL_SERVICE_URL || "https://email-service.pxxl.pro"), {
+    const response = await fetch(new URL("/api/projects/2bc099fc-5bf7-4f72-b0be-824f6140123a/emails", process.env.EVENTS_EMAIL_SERVICE_URL || "https://email-service.pxxl.pro"), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-gdg_email-apikey": apiKey,
         "X-Admin-Key": adminKey,
       },
       redirect: "error",
