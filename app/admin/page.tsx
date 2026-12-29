@@ -50,6 +50,7 @@ function formatDate(iso: string) {
 export default function AdminEventsPage() {
   const [events, setEvents] = useState<PlatformEvent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<EventInput>(EMPTY_FORM);
@@ -59,13 +60,17 @@ export default function AdminEventsPage() {
 
   const loadEvents = async () => {
     setLoading(true);
-    const all = await fetchAdminEvents();
-    setEvents(
-      all.sort(
+    setLoadError(null);
+    try {
+      const all = await fetchAdminEvents();
+      setEvents(all.sort(
         (a, b) => new Date(b.starts_at).getTime() - new Date(a.starts_at).getTime()
-      )
-    );
-    setLoading(false);
+      ));
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "Failed to load events");
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -255,6 +260,13 @@ export default function AdminEventsPage() {
         </Card>
       )}
 
+      {loadError && (
+        <div role="alert" className="mt-8 rounded-3xl border border-red-400/30 bg-[#161616] p-6">
+          <p className="text-sm text-red-300">{loadError}</p>
+          <Button type="button" variant="outline" className="mt-4" onClick={loadEvents}>Try again</Button>
+        </div>
+      )}
+
       <div className="mt-10 overflow-x-auto rounded-3xl border border-white/12">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="border-b border-white/12 text-xs uppercase tracking-wide text-white/40">
@@ -273,7 +285,7 @@ export default function AdminEventsPage() {
                   <LoadingSpinner className="w-full py-6" label="Loading results" />
                 </td>
               </tr>
-            ) : events.length === 0 ? (
+            ) : loadError ? null : events.length === 0 ? (
               <tr>
                 <td className="px-4 py-6 text-white/50" colSpan={5}>
                   No events yet.
