@@ -149,6 +149,12 @@ export async function updateEvent(
   return data.event || data.data?.event || data.data;
 }
 
+/** Admin: permanently delete an event and its registrations. */
+export async function deleteEvent(id: string): Promise<void> {
+  const res = await authedFetch(`/events/${id}`, { method: "DELETE" });
+  await requireSuccess(res, "Failed to delete event");
+}
+
 /** Admin: attendee roster with check-in + certificate state. */
 export async function fetchAttendees(eventId: string): Promise<EventAttendee[]> {
   const res = await authedFetch(`/events/${eventId}/attendees`, { method: "GET" });
