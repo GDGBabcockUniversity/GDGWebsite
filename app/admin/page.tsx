@@ -2,7 +2,8 @@
 
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import Link from "next/link";
 import {
   createEvent,
@@ -57,6 +58,9 @@ export default function AdminEventsPage() {
   const [form, setForm] = useState<EventInput>(EMPTY_FORM);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [eventToDelete, setEventToDelete] = useState<PlatformEvent | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const deleteTrigger = useRef<HTMLButtonElement | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -104,16 +108,18 @@ export default function AdminEventsPage() {
     setShowForm(true);
   };
 
-  const handleDelete = async (event: PlatformEvent) => {
-    if (!window.confirm(`Delete “${event.title}”? This permanently removes its registrations and check-ins. Issued certificates will no longer be linked to the event.`)) return;
+  const handleDelete = async () => {
+    if (!eventToDelete || deletingId) return;
+    const event = eventToDelete;
     setDeletingId(event.id);
-    setLoadError(null);
+    setDeleteError(null);
     try {
       await deleteEvent(event.id);
       if (editingId === event.id) setShowForm(false);
+      setEventToDelete(null);
       await loadEvents();
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : "Failed to delete event");
+      setDeleteError(error instanceof Error ? error.message : "Failed to delete event");
     } finally {
       setDeletingId(null);
     }
@@ -284,6 +290,42 @@ export default function AdminEventsPage() {
         </div>
       )}
 
+      <AlertDialog.Root
+        open={eventToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open && !deletingId) setEventToDelete(null);
+        }}
+      >
+        <AlertDialog.Portal>
+          <AlertDialog.Overlay className="fixed inset-0 z-[100] bg-black/75" />
+          <AlertDialog.Content
+            className="fixed left-1/2 top-1/2 z-[101] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-white/15 bg-[#161616] p-6 text-gdg-cream shadow-2xl sm:p-8"
+            onEscapeKeyDown={(event) => { if (deletingId) event.preventDefault(); }}
+            onCloseAutoFocus={(event) => {
+              if (deleteTrigger.current?.isConnected) {
+                event.preventDefault();
+                deleteTrigger.current.focus();
+              }
+            }}
+          >
+            <AlertDialog.Title className="text-2xl font-bold">Delete event?</AlertDialog.Title>
+            <AlertDialog.Description className="mt-3 break-words text-sm leading-relaxed text-white/70">
+              Delete “{eventToDelete?.title}”? This permanently removes its registrations and check-ins.
+              Issued certificates will no longer be linked to the event.
+            </AlertDialog.Description>
+            {deleteError && <p role="alert" className="mt-4 text-sm text-red-400">{deleteError}</p>}
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <AlertDialog.Cancel asChild>
+                <Button type="button" variant="outline" disabled={!!deletingId}>Cancel</Button>
+              </AlertDialog.Cancel>
+              <Button type="button" variant="destructive" disabled={!!deletingId} onClick={handleDelete}>
+                {deletingId ? <LoadingSpinner label="Deleting event" className="text-current" /> : "Delete event"}
+              </Button>
+            </div>
+          </AlertDialog.Content>
+        </AlertDialog.Portal>
+      </AlertDialog.Root>
+
       <div className="mt-10 overflow-x-auto rounded-3xl border border-white/12">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="border-b border-white/12 text-xs uppercase tracking-wide text-white/40">
@@ -338,7 +380,11 @@ export default function AdminEventsPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDelete(event)}
+                      onClick={(click) => {
+                        deleteTrigger.current = click.currentTarget;
+                        setDeleteError(null);
+                        setEventToDelete(event);
+                      }}
                       disabled={deletingId !== null || saving}
                       className="ml-4 text-xs font-semibold text-red-400 hover:text-red-300 disabled:opacity-50"
                     >
