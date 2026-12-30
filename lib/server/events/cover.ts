@@ -35,13 +35,19 @@ export async function saveEventCover(bytes: Uint8Array, format: NonNullable<Retu
     method: "PUT",
     headers: {
       "Content-Type": format.contentType,
+      "Content-Length": String(bytes.byteLength),
       "Cache-Control": "public, max-age=31536000, immutable",
     },
     body: new Uint8Array(bytes),
     signal: AbortSignal.timeout(15000),
   });
   if (!response.ok) {
-    console.error("Event cover upload failed", { status: response.status });
+    // Storage returns S3 errors as XML. Keep the diagnostic bounded and avoid
+    // logging request headers, credentials, or the uploaded image.
+    const errorBody = (await response.text().catch(() => "")).slice(0, 2048);
+    const code = errorBody.match(/<Code>([A-Za-z0-9]+)<\/Code>/)?.[1];
+    const message = errorBody.match(/<Message>([^<]{1,300})<\/Message>/)?.[1];
+    console.error("Event cover upload failed", { status: response.status, code, message });
     throw Object.assign(new Error("Could not store the cover image"), { statusCode: 502 });
   }
   return url.toString();
